@@ -5,14 +5,19 @@ Unity stores the graphics API list in BuildSettings. Windows builds have
 D3D11 (value 2); macOS needs Metal (value 16 = 0x10).
 
 This does a targeted binary patch: it finds the m_GraphicsAPIs array in
-BuildSettings (located right after the "2021.3.45f2" version string) and
+BuildSettings (located right after the Unity version string, e.g. "2021.3.45f2") and
 changes the first API value. The file size stays identical.
 """
-import struct, sys
+import re, struct, sys
 
 def patch(path):
     data = bytearray(open(path, 'rb').read())
-    version = b'2021.3.45f2'
+    # (the Unity version that wrote the file, from the header's own copy)
+    m = re.search(rb'20[0-9]{2}\.[0-9]+\.[0-9]+[abfp][0-9]+', bytes(data[:4096]))
+    if not m:
+        print("ERROR: Unity version string not found in the file header", file=sys.stderr)
+        return False
+    version = m.group(0)
     # BuildSettings.m_Version is a length-prefixed, 4-byte aligned string directly
     # followed by m_GraphicsAPIs (the file header holds a NUL-terminated copy too).
     needle = struct.pack('<I', len(version)) + version

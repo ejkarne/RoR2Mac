@@ -9,17 +9,27 @@
 #   Managed/               macOS builds of the UnityEngine.* engine modules
 #   MainMenu.nib           player menu nib (required: it wires up PlayerAppDelegate)
 #   Info.plist.template    Unity's player Info.plist template
+#
+# Also keeps the player's debug symbols (lib/unity/symbols/UnityPlayer.dSYM, ~270 MB, same installer):
+# tools/bench.sh symbolicates CPU profiles (--trace time) with them.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-PKG="${1:-$REPO/lib/unity/UnitySetup-Mac-Mono-Support.pkg}"
-OUT="$REPO/lib/unity/player"
+. "$REPO/tools/paths.sh"
+# Unity version: the one this project is checked against, or (tools/build-mac.sh --allow-untested) the
+# game's own 2021.3 version, passed as RoR2_UNITY_VERSION / RoR2_UNITY_CHANGESET (from tools/game-info.sh).
+UNITY_VERSION="${RoR2_UNITY_VERSION:-2021.3.45f2}"
+UNITY_CHANGESET="${RoR2_UNITY_CHANGESET:-88f88f591b2e}"
+if [ "$UNITY_VERSION" = 2021.3.45f2 ]; then UNITY_ROOT="$LIB/unity"; else UNITY_ROOT="$LIB/unity/$UNITY_VERSION"; fi
+PKG="${1:-$UNITY_ROOT/UnitySetup-Mac-Mono-Support.pkg}"
+OUT="$UNITY_ROOT/player"
 VARIATION=macos_arm64_player_nondevelopment_mono
 
 if [ ! -f "$PKG" ]; then
-    echo "Downloading Unity 2021.3.45f2 Mac Mono Build Support..."
+    echo "Downloading Unity $UNITY_VERSION Mac Mono Build Support..."
     mkdir -p "$(dirname "$PKG")"
-    curl -fL -o "$PKG" \
-        "https://download.unity3d.com/download_unity/88f88f591b2e/MacEditorTargetInstaller/UnitySetup-Mac-Mono-Support-for-Editor-2021.3.45f2.pkg"
+    "$(dirname "$0")/download.sh" \
+        "https://download.unity3d.com/download_unity/$UNITY_CHANGESET/MacEditorTargetInstaller/UnitySetup-Mac-Mono-Support-for-Editor-$UNITY_VERSION.pkg" \
+        "$PKG" "the Unity Mac player"
 fi
 
 WORK="$(mktemp -d)"
@@ -44,8 +54,10 @@ mkdir -p "$OUT/Managed"
 cp "$C/Variations/mono/Managed/"*.dll "$OUT/Managed/"
 cp -R "$ENTRY/Resources/MainMenu.nib" "$OUT/"
 cp "$ENTRY/Info.plist" "$OUT/Info.plist.template"
+rm -rf "$UNITY_ROOT/symbols"; mkdir -p "$UNITY_ROOT/symbols"
+[ -d "$C/Variations/$VARIATION/UnityPlayer.dSYM" ] && cp -R "$C/Variations/$VARIATION/UnityPlayer.dSYM" "$UNITY_ROOT/symbols/"
 
 # The installer is only needed for this step
-[ "$PKG" = "$REPO/lib/unity/UnitySetup-Mac-Mono-Support.pkg" ] && rm -f "$PKG"
+[ "$PKG" = "$UNITY_ROOT/UnitySetup-Mac-Mono-Support.pkg" ] && rm -f "$PKG"
 echo "Mac standalone player extracted to: $OUT"
 ls "$OUT"

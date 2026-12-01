@@ -16,7 +16,9 @@ tools/shaderconv/.hlslcc/
 tools/shaderconv/.work/
 tools/shaderconv/dxbc2msl
 tools/shaderconv/mslcheck
+tools/shaderconv/.toolchain-id
 __pycache__/
 *.dSYM/
 .DS_Store
 .vscode/
+/dist/

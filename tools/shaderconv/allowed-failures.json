@@ -1,0 +1,4 @@
+{
+ "_comment": "Shader conversion failures that are known to be harmless. Each entry: shader (exact name), optional reason (substring of the failure reason), why (required: what the game shows instead). See report.py.",
+ "allowed": []
+}

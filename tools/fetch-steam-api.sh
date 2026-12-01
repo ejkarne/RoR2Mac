@@ -1,9 +1,10 @@
 #!/bin/bash
 # Download Valve's macOS libsteam_api.dylib (the redistributable shipped in a pinned, checksummed
-# Steamworks.NET release) into lib/steamworks/.
+# Steamworks.NET release) into lib/steamworks/ (see tools/paths.sh).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO/lib/steamworks/libsteam_api.dylib"
+. "$REPO/tools/paths.sh"
+OUT="$LIB/steamworks/libsteam_api.dylib"
 [ -f "$OUT" ] && exit 0
 echo "Downloading libsteam_api.dylib (Steamworks.NET 2025.164.1)..."
 TMP="$(mktemp -d)"

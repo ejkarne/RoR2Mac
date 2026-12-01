@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetch Unity 2021.3.45f2's macOS Mono class libraries (mscorlib, System, ...).
+# Fetch Unity's macOS Mono class libraries (mscorlib, System, ...).
 # The game ships Unity's Windows build of these (they P/Invoke kernel32), so the
 # Mac player needs the unityjit-macos set. They only ship inside the Unity Editor
 # installer, so we stream the installer's payload and extract just that folder
@@ -8,14 +8,20 @@
 #   tools/fetch-unity-classlibs.sh        -> lib/unity/classlibs/
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO/lib/unity/classlibs"
-URL="https://download.unity3d.com/download_unity/88f88f591b2e/MacEditorInstallerArm64/Unity-2021.3.45f2.pkg"
+. "$REPO/tools/paths.sh"
+# Unity version: the one this project is checked against, or (tools/build-mac.sh --allow-untested) the
+# game's own 2021.3 version, passed as RoR2_UNITY_VERSION / RoR2_UNITY_CHANGESET (from tools/game-info.sh).
+UNITY_VERSION="${RoR2_UNITY_VERSION:-2021.3.45f2}"
+UNITY_CHANGESET="${RoR2_UNITY_CHANGESET:-88f88f591b2e}"
+if [ "$UNITY_VERSION" = 2021.3.45f2 ]; then UNITY_ROOT="$LIB/unity"; else UNITY_ROOT="$LIB/unity/$UNITY_VERSION"; fi
+OUT="$UNITY_ROOT/classlibs"
+URL="https://download.unity3d.com/download_unity/$UNITY_CHANGESET/MacEditorInstallerArm64/Unity-$UNITY_VERSION.pkg"
 MEMBER="./Unity/Unity.app/Contents/MonoBleedingEdge/lib/mono/unityjit-macos"
 
 if [ -f "$OUT/mscorlib.dll" ]; then echo "Already present: $OUT"; exit 0; fi
 
 # Locate the Payload inside the xar archive from its table of contents.
-read -r OFF LEN < <(curl -fsS -r 0-262143 "$URL" | python3 -I -c '
+read -r OFF LEN < <(curl -fsS -r 0-262143 "$URL" | "${PYTHON:-python3}" -I -c '
 import sys, struct, zlib, re
 d = sys.stdin.buffer.read()
 _, hsize, _, toc_c, _, _ = struct.unpack(">4sHHQQI", d[:28])

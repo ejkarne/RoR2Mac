@@ -8,8 +8,9 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
+. "$REPO/tools/paths.sh"
 REAL="$1"; OUT="$2"
-SDK="$REPO/lib/steamworks-sdk-142"
+SDK="$LIB/steamworks-sdk-142"
 PYTHON="${PYTHON:-$REPO/.venv/bin/python}"
 
 if [ ! -f "$SDK/steam_api_flat.h" ]; then
@@ -28,7 +29,7 @@ GEN="$(mktemp -d)"
 mkdir -p "$OUT"
 cp "$REAL" "$OUT/libsteam_api_real.dylib"
 clang++ -std=c++11 -O2 -arch arm64 -shared -fvisibility=hidden -w -I"$SDK" -DPOSIX -DOSX ${SHIM_CFLAGS:-} \
-    -install_name @rpath/libsteam_api.dylib -framework CoreFoundation -framework CoreServices \
+    -install_name @rpath/libsteam_api.dylib \
     "$HERE/steam_core.cpp" "$GEN/steam_api_flat_142.cpp" -o "$OUT/libsteam_api.dylib"
 rm -rf "$GEN"
 echo "Steam shim: $OUT/libsteam_api.dylib -> libsteam_api_real.dylib"

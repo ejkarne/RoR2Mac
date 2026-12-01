@@ -136,9 +136,18 @@ def minify(msl):
     return "\n".join(l.strip() for l in msl.splitlines() if l.strip()) + "\n"
 
 
-def program_entry(stage_type, d3d_prog, msl, channels):
+def code_header(tess=None):
+    """Program code header. For a tessellated vertex program Unity stores the partition mode,
+    output winding, max tessellation factor, patches per threadgroup and the number of buffers the
+    patch kernel binds before its own (control points, factors, patch info) in words 4-8."""
+    if not tess:
+        return CODE_HEADER
+    return struct.pack("<12I", 0xF00DCAFE, 0x30, 5, 0x3C, *tess, 5, 0xFFFFFFFF, 0) + b"xlatMtlMain\0"
+
+
+def program_entry(stage_type, d3d_prog, msl, channels, tess=None):
     return U.write_program({
         "version": U.VERSION, "type": stage_type, "stats": [0, 0, 0, 0],
-        "keywords": d3d_prog["keywords"], "code": CODE_HEADER + minify(msl).encode(),
+        "keywords": d3d_prog["keywords"], "code": code_header(tess) + minify(msl).encode(),
         "sourceMap": d3d_prog["sourceMap"], "channels": channels, "tail": b"",
     })

@@ -8,7 +8,6 @@
 # keeps its own login session. Run it again later to update the game.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-"$REPO/tools/steam-check.sh" || exit 1
 USER_NAME="${1:-}"
 if [ -z "$USER_NAME" ]; then
     # Suggest the account last used in the Steam app on this Mac (only the name, never a password)

@@ -17,6 +17,18 @@ cc -shared -o "$OUT/libdiscord_game_sdk.dylib" discord-stub.c -arch arm64
 cc -shared -o "$OUT/libxaudio2_stub.dylib" xaudio2-stub.c -arch arm64
 cc -shared -o "$OUT/libBCrypt.dylib" bcrypt-stub.c -arch arm64
 cc -shared -o "$OUT/libwin32compat.dylib" win32-stub.c -arch arm64
+# Not a stub: MetalFX upscaling for resolution_scale < 1 (src/RoR2Mac/MacUpscale.cs)
+clang -fobjc-arc -shared -arch arm64 -mmacosx-version-min=11.0 -framework Foundation -framework Metal -weak_framework MetalFX \
+    -o "$OUT/libmacupscale.dylib" macupscale.m macfsr.m
+# Not a stub: writes mods' MonoMod jumps into Mono's MAP_JIT code (mods/loader/MacJitPlatform.cs)
+cc -O2 -shared -arch arm64 -o "$OUT/libror2macjit.dylib" ../mods/loader/macjit.c
+
+# Without -install_name, each library records its absolute build path (e.g. /Volumes/.../build/...)
+# as its install name, and macOS looks at that path when the game loads it. With the build folder on
+# an external drive, every launch then asked for access to a removable volume. Make them relocatable.
+for f in "$OUT"/lib{Party,PlayFabMultiplayer,Rewired_DirectInput,Rewired_WindowsGamingInput,AkSoundEngine,EOSSDK-Mac-Shipping,discord_game_sdk,xaudio2_stub,BCrypt,win32compat,macupscale,ror2macjit}.dylib; do
+    install_name_tool -id "@rpath/$(basename "$f")" "$f"
+done
 
 echo "Built stubs in $OUT:"
 ls -lh "$OUT"/*.dylib

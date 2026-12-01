@@ -10,14 +10,53 @@ usage: wwise-compat.py exports <macOS AkSoundEngine binary> <out.txt>
        wwise-compat.py compat  <unmatched.txt> <out dir>
 """
 import os
+import struct
 import subprocess
 import sys
+
+
+def macho_exports(path):
+    """Names of the defined external symbols of the arm64 code in a Mach-O file (what `nm -gU -arch
+    arm64` lists), read directly, so no Xcode command-line tools are needed."""
+    data = open(path, "rb").read()
+    base = 0
+    magic = struct.unpack_from(">I", data, 0)[0]
+    if magic in (0xCAFEBABE, 0xCAFEBABF):   # universal binary: find the arm64 slice
+        n = struct.unpack_from(">I", data, 4)[0]
+        wide = magic == 0xCAFEBABF
+        for i in range(n):
+            if wide:
+                cpu, _, off = struct.unpack_from(">iiQ", data, 8 + i * 32)
+            else:
+                cpu, _, off = struct.unpack_from(">iiI", data, 8 + i * 20)
+            if cpu == 0x0100000C:
+                base = off
+                break
+        else:
+            raise ValueError("%s has no arm64 code" % path)
+    if struct.unpack_from("<I", data, base)[0] != 0xFEEDFACF:
+        raise ValueError("%s is not a 64-bit Mach-O file" % path)
+    ncmds = struct.unpack_from("<I", data, base + 16)[0]
+    off = base + 32
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from("<II", data, off)
+        if cmd == 0x2:   # LC_SYMTAB
+            symoff, nsyms, stroff, _ = struct.unpack_from("<IIII", data, off + 8)
+            names = set()
+            for i in range(nsyms):
+                strx, ntype, _, _, _ = struct.unpack_from("<IBBHQ", data, base + symoff + i * 16)
+                if ntype & 0xE0 or not ntype & 0x01 or (ntype & 0x0E) == 0:   # stabs, local, undefined
+                    continue
+                end = data.index(b"\0", base + stroff + strx)
+                names.add(data[base + stroff + strx:end].decode())
+            return names
+        off += size
+    raise ValueError("%s has no symbol table" % path)
 
 mode = sys.argv[1]
 if mode == "exports":
     binary, out = sys.argv[2:4]
-    nm = subprocess.run(["nm", "-gU", "-arch", "arm64", binary], capture_output=True, text=True, check=True).stdout
-    names = sorted({line.split()[-1].lstrip("_") for line in nm.splitlines() if line.strip()})
+    names = sorted({n.lstrip("_") for n in macho_exports(binary)})
     with open(out, "w") as f:
         f.write("\n".join(names) + "\n")
     print("Wwise: macOS engine exports %d symbols" % len(names))

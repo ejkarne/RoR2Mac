@@ -14,8 +14,17 @@ public class MacFps : MonoBehaviour
 {
     public static void Boot(GameObject host)
     {
+        MacPaths.Init();
+        MacGc.Configure();
+        MacSettings.ApplyHalfAo();
+        MacFrameRate.Init();
         if (host.GetComponent<MacFps>() == null) host.AddComponent<MacFps>();
         if (host.GetComponent<MacDisplaySync>() == null) host.AddComponent<MacDisplaySync>();
+        if (host.GetComponent<MacUpscale>() == null) host.AddComponent<MacUpscale>();
+        if (host.GetComponent<MacCrtCulling>() == null) host.AddComponent<MacCrtCulling>();
+        if (host.GetComponent<MacHardShadows>() == null) host.AddComponent<MacHardShadows>();
+        if (host.GetComponent<MacShadowResolution>() == null) host.AddComponent<MacShadowResolution>();
+        if (host.GetComponent<MacIdleEffects>() == null) host.AddComponent<MacIdleEffects>();
     }
 
     GameObject root;
@@ -25,7 +34,7 @@ public class MacFps : MonoBehaviour
 
     void Awake()
     {
-        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fps") >= 0) SetVisible(true);
+        if (MacSettings.LaunchFlag("fps")) SetVisible(true);
     }
 
     void SetVisible(bool on)

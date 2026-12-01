@@ -16,8 +16,8 @@ This is an **unofficial** project: a native macOS version of Risk of Rain 2. It 
 Wine, CrossOver or Rosetta. The game's code runs on Unity's own Mac player, and the graphics are
 converted to Metal.
 
-**It only runs for players who own Risk of Rain 2 on Steam.** Each time the game starts, it asks
-the Steam app on your Mac whether your account owns the game. If it doesn't, the game closes.
+**It is for players who own Risk of Rain 2 on Steam.** You build it from your own Steam copy and
+play it from the game's entry in your Steam library.
 
 The source code in this repository has no game files. The ready-made app on the
 [Releases](https://github.com/wisnuub/ror2-silicon-macos/releases) page does include the game
@@ -39,8 +39,8 @@ files, sound included. You can also build the app yourself from your own Steam c
 | Steam (login, profile, cloud saves) | Works |
 | Sound | Works. Included in the ready-made app. To build the app yourself, see [Sound](#sound) |
 | Multiplayer (Steam lobbies, Mac and Windows together) | Hosting and joining worked in tests. Please report problems |
-| Tessellated water | Shows as flat water (Metal has no tessellation stage for it) |
-| Mods and a mod manager | Coming soon |
+| Water (Calm Water shader) | Works, using the same tessellated water shader as Windows |
+| Mods (BepInEx, Thunderstore) | Works from the same mod folder as Windows (experimental). See [Mods](#mods-experimental) |
 
 ### Fixed for Mac
 
@@ -152,6 +152,25 @@ Now open **Risk of Rain 2** from Launchpad or the Applications folder. Steam mus
 When the game gets an update, run `tools/fetch-ror2.sh`, `tools/build-mac.sh` and
 `tools/install-mac.sh` again.
 
+**Build kit (for other tools).** `tools/package-kit.sh` makes a small folder (about 5 MB) that builds
+the app on any Apple Silicon Mac without Homebrew, Mono or Xcode's tools. It is meant for tools that
+build the game for you, like a NotProton plugin. Run `ror2mac-build` inside it. It uses the Windows
+copy of the game that Steam installed (or `--game <folder>`), downloads what it needs from Unity,
+Valve and Python's official sources into `~/Library/Caches/RoR2Mac`, and writes the app there (or to
+`--out <path>`). It never changes its own folder, so it can sit anywhere. The first build takes about
+40 minutes; later builds take a few minutes. It contains none of the game's, Unity's, Valve's or
+Audiokinetic's files. For sound, point `RoR2_WWISE_DIR` at your Wwise files, or put them in
+`~/Library/Application Support/RoR2Mac/wwise` (`notproton-plugin/install.sh --kit` copies this
+project's `lib/wwise` there, so the Steam tool's rebuilds keep the sound).
+
+**A brand-new game update.** If a game update changed something this project changes, the build stops
+and says what didn't match, until the project is updated. To try the new version straight away, build
+with `tools/build-mac.sh --allow-untested`. The build then leaves out any speed-up that no longer
+fits the game (it starts over by itself when it needs to), and shader problems become warnings. The
+game may run a bit slower until the project catches up. If something the game can't run without has
+changed (Steam, settings or sound), the build still stops. The end of the build lists what was left
+out.
+
 **The Play button in Steam can't start this app.** Steam lists Risk of Rain 2 as a Windows game,
 so on a Mac it won't play it from your library. Start the game from Launchpad or Applications
 instead. Steam still knows you are playing Risk of Rain 2, so friends, multiplayer and cloud
@@ -160,23 +179,14 @@ saves work as normal.
 **The first start is slow.** macOS checks a new app the first time it opens, and the game builds
 its Metal shaders the first time it needs them. Later starts are faster.
 
-## Steam ownership check and sharing
+## Steam and sharing
 
-Each time the game starts, it checks with the Steam app on your Mac that the logged-in account
-owns Risk of Rain 2. Steam Family Sharing counts, and so does Steam's offline mode, the same as
-for the Windows game. If the check fails, the game shows one of these messages and closes:
+The game needs the Steam app, logged in with the account that owns Risk of Rain 2, as on Windows.
+Play it from Risk of Rain 2 in your Steam library (with the RoR2Mac compatibility tool), which only
+lists games your account owns.
 
-| Message | What to do |
-|---|---|
-| Steam is not running | Open Steam and log in, then open the game again |
-| Steam did not start Risk of Rain 2 | Log in to Steam with the account that owns the game |
-| Risk of Rain 2 is not in your Steam library | The logged-in account does not own the game. **Open in Steam** shows its store page |
-
-The build scripts check the same thing before they download or build the game
-(`tools/steam-check.sh`).
-
-**Sharing:** the app has the game files in it. Never sell it or ask for money for it. It only
-runs for Steam accounts that own Risk of Rain 2.
+**Sharing:** the app has the game files in it. Don't share it or sell it; anyone who owns the game
+can build their own.
 
 ## Sound
 
@@ -198,30 +208,31 @@ need an Audiokinetic account. Without it, the app you build runs with no sound.
 ## Multiplayer
 
 Mac players and Windows players can play together. The game uses Steam lobbies and Steam's
-network, and this app reports the same game version as the Windows game.
+network, and this app reports the same game version as the Windows game. Played from Steam (with the
+RoR2Mac compatibility tool), invites, "Join Game" and the Steam overlay (Shift+Tab) work as on Windows,
+also when the game isn't running yet. Opened from Launchpad instead, Steam didn't start the game: start
+it before you join a friend, and invite friends from the Steam friends list.
 
-- Start the game before you join a friend. If the game is closed, Steam's "Join game" looks for
-  a Mac version of Risk of Rain 2, and there is none.
-- The Steam overlay (Shift+Tab) does not show up, because Steam did not start the game. Invite
-  friends from the Steam friends list instead.
+## Controllers
+
+Controllers work through SDL2 (the same controller library Steam uses), with or without Steam Input:
+Xbox, PlayStation and Nintendo Switch Pro controllers among many others. Their controls and button
+pictures are the game's own, as on Windows, and Nintendo controllers' face buttons work by position, as
+the Windows game reads them (Jump on the bottom button).
+
+## Discord
+
+Discord shows "Playing Risk of Rain 2" for the Windows game by recognising its program; it has no entry
+for the Mac version. Add it once in Discord: Settings > Registered Games (Activity) > "Add it!", and
+pick Risk of Rain 2 while it runs. (The Windows game has no other Discord features: its Discord library
+isn't used.)
 
 ## Settings
 
-The game saves its settings in Steam Cloud. A Windows PC and a Mac would keep changing each
-other's screen and quality settings. To stop this, the Mac app keeps its graphics settings in its
-own file:
-
-`~/Library/Application Support/com.hopoo.riskofrain2/mac_graphics.cfg`
-
-This covers resolution, window mode, resolution scale, vsync, frame cap, texture quality,
-filtering, shadows, soft particles, level of detail, foliage wind, anti-aliasing, ambient
-occlusion, bloom, motion blur and the particle budget. Everything else, including your key
-bindings, still syncs with Steam Cloud.
-
-On the first start, the game opens in a 1920x1080 window. On Macs with 8 GB of memory it also
-uses half-size textures. This uses about half the graphics memory and keeps the Mac from
-slowing down. You can change all of this in the game's settings. Delete the file to go back to
-the defaults.
+The game saves its settings the same way as on Windows: in Steam Cloud, and in the game's own
+folder (`Risk of Rain 2.app/Contents/Config`). If you also play on a Windows PC, your screen and
+quality settings follow you between the two, just like your key bindings do. Change them in the
+game's settings as usual.
 
 ## Show the FPS
 
@@ -234,6 +245,112 @@ open "/Applications/Risk of Rain 2.app" --args -fps
 
 The counter shows how many frames the game renders each second, the average frame time, and the
 slowest frame in the last half second.
+
+**Apple's Metal performance HUD** shows more: frame rate, a graph of frame times, how long the graphics
+chip works on each frame (GPU time), memory, the display mode and whether Game Mode is on. macOS draws
+it over the game; it isn't part of the game itself. Turn on **Metal performance HUD** on the Compatibility
+tab (RoR2Mac tool), or open the game with:
+
+```bash
+MTL_HUD_ENABLED=1 "/Applications/Risk of Rain 2.app/Contents/MacOS/RoR2"
+```
+
+Both sit in the top-right corner, so use one at a time.
+
+## Render scale
+
+To get more FPS, the game can draw the 3D world at a lower resolution and scale it up to fill the
+screen. The menus and HUD stay sharp. By default the picture is stretched as on Windows; Apple's MetalFX
+scalers (below) keep it much sharper. 0.75 means 75% of the width and height.
+
+For one session, open the game from Terminal with:
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -renderscale 0.75
+```
+
+This does not change your saved settings. To keep a scale for every start, open the console
+(**Ctrl+Alt+`**) and type `resolution_scale 0.75`. Type `resolution_scale 1` to go back to full
+resolution.
+
+**Choosing the scaler (optional).** When the render scale is below 1, `-upscaler` picks how the
+picture is scaled up. It does nothing at full resolution.
+
+| Option | What it does | FPS at 0.75 / 0.5 (M2, 2560x1440; full resolution: 98) |
+|---|---|---|
+| `-upscaler bilinear` (default) | A plain stretch, as on Windows. Blurry, but the fastest. | 142 / 237 |
+| `-upscaler temporal` | MetalFX temporal ("MetalFX Quality" on the Compatibility tab): builds each picture from several frames, so fine details like thin branches come out the most like full resolution. It smooths edges itself, so the game's anti-aliasing is turned off while it runs. Slower than full resolution at 0.75 on an M2. | 91 / 127 |
+| `-upscaler spatial` | Apple's MetalFX spatial scaler ("MetalFX Performance"). Sharp, and the fastest of the good-looking options. | 114 / 164 |
+| `-upscaler fsr` | AMD FSR 1. About as sharp as spatial, a slightly different look. | 107 / 149 (with sharpening) |
+
+**Sharpening (optional).** `-sharpen on` adds a sharpening step after FSR and MetalFX temporal (it
+is off by default). `-sharpness` sets how strong it is: `0` is sharpest, `2` is soft (default 0.2).
+With temporal it costs about 4%. MetalFX spatial sharpens on its own and has no switch.
+
+For example:
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -renderscale 0.75 -upscaler spatial
+open "/Applications/Risk of Rain 2.app" --args -renderscale 0.75 -sharpen on -sharpness 0.5
+```
+
+## Optional launch options
+
+Launch options typed in Steam (Properties > General, after `%command%`) reach the game as on Windows.
+Every option the game and Unity accept on the Mac is listed in `docs/launch-options.md`.
+
+**Hard shadows (optional).** The game's sun shadows come from a soft-shadow add-on. On the game's
+"Hard" shadow setting it still draws soft shadows, at the full cost, and the Mac version does the same
+by default so the game looks like it does on Windows. If you want hard, sharp-edged shadows instead
+(about 3-5% more FPS), set shadows to "Hard" in the game and open it with:
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -truehardshadows
+```
+
+**Cheaper soft shadows (optional).** With shadows set to "Soft", each pixel's shadow edge is worked out
+from several samples. Opening the game with `-shadowsamples 2` uses only 2 of them: about 3-6% more FPS
+on an M2 at 2560x1440, with slightly less smooth shadow edges. (`-shadowsamples 4` made no difference
+in speed.) It does nothing while shadows are set to "Hard":
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -shadowsamples 2
+```
+
+**Shadow resolution that does what it says (optional).** The game's Shadow Resolution setting is
+scaled by your screen size and capped: on a 2560x1440 screen Medium, High and Very High all give the
+same shadows, and Very High is never sharper than High on any screen. With `-trueshadowres` each step
+gets a fixed size, the same on every screen: Low 1024, Medium 2048, High 4096 (what most screens get
+today) and Very High 8192 (the sharpest shadow edges, but about 10% fewer FPS on an M2 and about
+200 MB more memory). You can change the setting in the game while it runs:
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -trueshadowres
+```
+
+**Fewer stutters in long runs (optional).** Late in a run the game cleans up its memory often, and
+each cleanup makes one frame a few milliseconds longer. Opening the game with `-fewergc` makes those
+cleanups about three times rarer (smoother in big fights), but the game uses about 150 MB more memory.
+Best on Macs with 16 GB or more:
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -fewergc
+```
+
+**Faster ambient occlusion (optional).** Ambient occlusion (the soft shading where objects meet the
+ground) is one of the most expensive effects in the game. Opening the game with `-halfao` draws it at
+half resolution: about 7% more FPS at 2560x1440, and the shading looks very slightly softer. It only
+matters while ambient occlusion is turned on in the game's settings:
+
+```bash
+open "/Applications/Risk of Rain 2.app" --args -halfao
+```
+
+Options can be combined, for example `--args -truehardshadows -fewergc`. They last until you quit.
+
+**From Steam.** Put the options in the game's launch options in Steam (Properties, General), or turn
+them on as rows on the Compatibility tab with the RoR2Mac compatibility tool (see
+`notproton-plugin/README.md`).
 
 ## Game optimization
 
@@ -270,9 +387,16 @@ these resolutions. macOS Game Mode keeps the main thread on a fast performance c
 - **Shadows** are the biggest cost. Turning them off took a scene from about 30 fps to 50+ fps.
   If you want shadows, set **Shadow Cascades to 1**: it keeps shadows and was about 25% faster
   than 2 cascades, with fewer stutters.
-- **Ambient occlusion** costs a few fps. Bloom, detail level and particles cost very little.
+- **Ambient occlusion** costs more than it shows. The game draws it very faintly (a slight darkening
+  where objects meet the ground), but at 2560x1440 on an M2 turning it off made the game about 13%
+  faster (80 -> 91 fps). Bloom, detail level and particles cost very little.
 - **Resolution:** 1440x900 looks almost the same as 2880x1800 on a MacBook screen and is about
   four times less work for the GPU.
+
+**What the Mac version speeds up:** about 20 changes make the game draw less work than a plain port
+(on an M2 at 2560x1440, 12 to 17% faster than upstream before the later rounds, then up to 15% more),
+with the same picture as on Windows. Options that trade looks or memory for speed are off unless you
+turn them on. The list, with numbers, is in [docs/performance.md](docs/performance.md).
 
 **Tips for slower Macs:**
 
@@ -283,6 +407,22 @@ these resolutions. macOS Game Mode keeps the main thread on a fast performance c
 - Start the game from **Launchpad**. If you add it to Steam as a non-Steam game, Steam's overlay
   holds it at 60 fps.
 
+## Mods (experimental)
+
+Mods made for the Windows game (BepInEx mods from Thunderstore) can run in the Mac version, from the
+same mod folder you use on Windows:
+
+1. Copy these from your Windows Risk of Rain 2 folder into the Mac game folder in Steam (where
+   `Risk of Rain 2.app` is): the `BepInEx` folder, `winhttp.dll` and `doorstop_config.ini`.
+2. Press Play in Steam (with the RoR2Mac compatibility tool).
+
+The first start after new mods takes longer: the tool converts the mods' graphics for the Mac (you get a
+notification). The converted files still work on Windows too, so you can keep one mod folder for both,
+or switch the game back to a Windows compatibility tool and keep playing with the same mods. To play
+without mods, turn on **Start without mods** on the Compatibility tab, or remove
+those files. This is an early test version: it works with the common mod libraries and the mods we
+tried, but not every mod works yet. See `mods/README.md` for what works and what doesn't.
+
 ## Problems
 
 - **macOS says the app is damaged or won't open it:** run
@@ -290,9 +430,8 @@ these resolutions. macOS Game Mode keeps the main thread on a fast performance c
   [Allow it in Gatekeeper](#3-allow-it-in-gatekeeper-first-time-only).
 - **"Missing segment" when opening the .dmg:** download every part of the release into the same
   folder as the `.dmg`, and wait until they have all finished downloading.
-- **The game says Steam is not running, or closes at start:** open Steam and log in with the
-  account that owns Risk of Rain 2 before you open the game. See
-  [Steam ownership check](#steam-ownership-check-and-sharing).
+- **The game closes at start:** open Steam and log in with the account that owns Risk of Rain 2,
+  then start the game from your Steam library. See [Steam and sharing](#steam-and-sharing).
 - **Log file:** `~/Library/Logs/Hopoo Games, LLC/Risk of Rain 2/Player.log`
 - **Test build:** `RoR2_MAC_DIAG=1 tools/build-mac.sh` adds a tool that writes performance
   numbers to the log, saves screenshots and can run automatic tests.
@@ -305,9 +444,8 @@ these resolutions. macOS Game Mode keeps the main thread on a fast performance c
 - **Permission:** the Risk of Rain team has said it's fine to share this project as long as
   nobody is charged for it. Selling the release, charging for downloads or access, or bundling
   it with anything paid is not allowed.
-- You must own Risk of Rain 2 on Steam. The app checks with Steam that your account owns the game
-  each time it starts, and the build scripts check before they download the game with Valve's
-  SteamCMD.
+- You must own Risk of Rain 2 on Steam: the app is built from your own Steam copy and started from
+  your Steam library.
 - Unity's Mac player, the Mono libraries, HLSLcc and Valve's Steam library come from their makers.
   Audiokinetic's sound engine comes from Audiokinetic. Their own licenses apply.
 - The code in this project uses the MIT license (see `LICENSE`).
@@ -337,9 +475,10 @@ code is portable and can run on a Mac. The work is in everything around that cod
      bar shader divides by zero. On D3D this gives a value that still shows the bar. On Metal the
      bar came out empty.
 
-   Shaders that need tessellation (the CalmWater water) can't run on Metal here. Their tessellated
-   versions are removed so Unity uses the shader's normal fallback, and one fallback that pointed
-   at a shader the game doesn't ship is corrected.
+   The water shader (CalmWater) uses tessellation. Metal has no separate hull and domain stages, so
+   the converter combines the vertex, hull and domain programs into the single tessellation program
+   Unity's Mac player expects. (The shader's simpler fallback, used before, turned Commencement's
+   water channels white.)
 
    The reflection data must list buffer variables in offset order. If it doesn't, HLSLcc reads
    the wrong values and models look "exploded". Compute shaders are converted the same way.
@@ -365,9 +504,7 @@ code is portable and can run on a Mac. The work is in everything around that cod
    written for an old Steam SDK, version 1.42. Only new versions of `libsteam_api.dylib` exist
    for arm64. The layer gives the game the old 1.42 functions (696 of them, generated) and
    passes them to Valve's current library. That library comes from a fixed Steamworks.NET
-   release. The layer also does the ownership check: when the game starts Steam, it asks Valve's
-   library directly (`ISteamApps::BIsSubscribedApp`) whether the logged-in account owns the
-   game, and shows a macOS alert and quits if not (`steam_core.cpp`).
+   release.
 6. **Stand-in libraries** for Windows-only parts (EOS, PlayFab Party, Discord, Rewired
    DirectInput, XAudio2, BCrypt, and a small kernel32/user32/ntdll library).
 7. **Data fixes.** The graphics setting changes from D3D11 to Metal in `globalgamemanagers`, and
@@ -408,8 +545,6 @@ tools/
   extract-unity-player.sh    get Unity's Mac player
   build-mac.sh               build the app
   install-mac.sh             move the app into /Applications
-  package-release.sh         check a build is a clean release build, make the release parts
-  steam-check.sh             check that Steam is logged in with an account that owns the game
   fetch-steam-api.sh         get Valve's libsteam_api.dylib (pinned, checksummed)
   fetch-unity-classlibs.sh   get the Mac Mono libraries from the Unity Editor installer
   patch-graphics-api.py      change the graphics setting from D3D11 to Metal
@@ -422,8 +557,7 @@ src/
   RoR2Mac/                   code the patched game calls (Mac settings, FPS counter, VSync)
   MacDiag/                   optional test tool and automatic test runs
 native-stubs/
-  steamshim/                 Steam SDK 1.42 layer generator and the ownership check
-  steamcheck/                command-line ownership check used by the build scripts
+  steamshim/                 Steam SDK 1.42 layer generator
   *.c                        stand-ins for Windows-only libraries
 ```
 

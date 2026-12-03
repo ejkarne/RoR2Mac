@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="540" viewBox="0 0 1800 540">
+  <!-- RoR2Mac README banner. Original artwork (no game assets): Petrichor V seen from orbit, in the
+       spirit of the game's intro. The text uses the viewer's system font. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05070f"/>
+      <stop offset="1" stop-color="#0b1424"/>
+    </linearGradient>
+    <radialGradient id="planet" cx="0.62" cy="0.38" r="0.75">
+      <stop offset="0" stop-color="#5fbf9c"/>
+      <stop offset="0.35" stop-color="#1f6d6a"/>
+      <stop offset="0.75" stop-color="#123c5a"/>
+      <stop offset="1" stop-color="#0a1c33"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.80" stop-color="#7fe3d0" stop-opacity="0"/>
+      <stop offset="0.87" stop-color="#7fe3d0" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#7fe3d0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="0.75" cy="0.3" r="0.95">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.65"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
+    <clipPath id="disc"><circle cx="1390" cy="290" r="250"/></clipPath>
+  </defs>
+  <rect width="1800" height="540" fill="url(#sky)"/>
+  <g fill="#cfe9ff" opacity="0.7">
+    <circle cx="90" cy="70" r="2"/><circle cx="250" cy="150" r="1.5"/><circle cx="420" cy="40" r="2.5"/>
+    <circle cx="600" cy="110" r="1.5"/><circle cx="780" cy="60" r="2"/><circle cx="960" cy="140" r="1.5"/>
+    <circle cx="1060" cy="30" r="2"/><circle cx="60" cy="470" r="1.5"/><circle cx="330" cy="500" r="2"/>
+    <circle cx="700" cy="470" r="1.5"/><circle cx="1000" cy="420" r="2"/><circle cx="880" cy="290" r="1"/>
+    <circle cx="1760" cy="40" r="1.5"/><circle cx="40" cy="240" r="1"/>
+  </g>
+  <!-- planet drawn around (1390, 290), scaled to 80% and centred at (1420, 270) so it fits the banner -->
+  <g transform="translate(1420 270) scale(0.8) translate(-1390 -290)">
+  <circle cx="1390" cy="290" r="290" fill="url(#glow)"/>
+  <circle cx="1390" cy="290" r="250" fill="url(#planet)"/>
+  <g clip-path="url(#disc)" filter="url(#soft)">
+    <ellipse cx="1500" cy="170" rx="110" ry="60" fill="#8fe0bf" opacity="0.45"/>
+    <ellipse cx="1590" cy="290" rx="50" ry="120" fill="#bff2dc" opacity="0.4"/>
+    <ellipse cx="1330" cy="250" rx="140" ry="45" fill="#2c8f86" opacity="0.5"/>
+    <ellipse cx="1420" cy="390" rx="160" ry="50" fill="#1d5f86" opacity="0.55"/>
+    <ellipse cx="1270" cy="430" rx="90" ry="35" fill="#2a7fa8" opacity="0.4"/>
+    <ellipse cx="1460" cy="300" rx="70" ry="30" fill="#4aa88f" opacity="0.4"/>
+  </g>
+  <circle cx="1390" cy="290" r="250" fill="url(#shade)"/>
+  </g>
+  <text x="110" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        font-size="190" font-weight="800" letter-spacing="-3" fill="#ffffff">RoR2<tspan fill="#7fe3d0">Mac</tspan></text>
+  <text x="118" y="368" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        font-size="50" font-weight="500" fill="#c9dbe8">Risk of Rain 2, native on Apple Silicon</text>
+</svg>

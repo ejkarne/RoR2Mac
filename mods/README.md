@@ -58,7 +58,7 @@ compiler platform 14 is not available in shader blob" and draws them pink or not
 bundle files and bundles embedded in mod DLLs (`tools/ResBundle.cs`), in place. The RoR2Mac tool runs it
 from the build kit before every modded start (it needs no Homebrew, Mono or Xcode tools there); files it
 has looked at are remembered by path, size and date in `~/Library/Caches/RoR2Mac/mods/`, so it only
-takes time when mods are new or updated (a notification says so; output in
+takes time when mods are new or updated (a progress window shows it; output in
 `~/Library/Logs/RoR2Mac/mods.log`). Converted bundles keep
 their original compression layout (`RoR2_MAC_BUNDLE_KEEP_LAYOUT=1`): Risk Of Options loads its bundle
 from a stream and closes the stream at once, and with the converter's usual LZ4 layout Unity read the

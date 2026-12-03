@@ -29,7 +29,7 @@ Then restart Steam once and open Risk of Rain 2's **Properties**:
 1. **Compatibility**: choose **Native (RoR2Mac)**.
 2. **General**: leave the launch options empty (the options below write their own entries there).
 3. **Compatibility** again: the options for the Mac version are listed under the tool: not rebuilding
-   after game updates, trying untested game versions, render scale and upscaler, sharpening, true hard shadows, soft shadow samples, true shadow
+   after game updates, not building untested game versions, removing the Windows game files, render scale and upscaler, sharpening, fix hard shadows, fewer soft shadow samples, force shadow
    resolution, half-resolution ambient occlusion, fewer memory clean-ups, the FPS counter,
    Apple's Metal performance HUD, and starting without mods. The Steam overlay follows the game's own
    **General** setting, "Enable the Steam Overlay while in-game", as for any Steam game.
@@ -51,7 +51,8 @@ after its first row, so `RoR2Mac.conf` starts with a row that only gives the nam
 
 Before starting the game, the tool builds and installs the Mac app with the kit (your settings are
 kept) when there is none yet, when Steam's build number of the game differs from the one the app was
-built from (unless "Don't rebuild after game updates" is on), and when the app was built without sound
+built from, when the build kit is newer than the one the app was built with (a RoR2Mac update; both
+unless "Don't rebuild after updates" is on), and when the app was built without sound
 but Audiokinetic's sound engine is available now. The sound engine may not be redistributed: at every
 start while it's missing, an alert offers Audiokinetic's site and "Choose File…" for `Unity.Mac.tar.xz`
 (Wwise Launcher, Unity tab, offline integration files for Mac, 2023.1). Only the file you pick is read;
@@ -64,9 +65,20 @@ starts. The window and alerts come from a small helper in the kit (`prebuilt/pro
 
 Mods: when the game folder has BepInEx as a Windows install has it (`winhttp.dll`,
 `doorstop_config.ini`, `BepInEx/`), the tool starts the game with mods, converting the mods' graphics
-for the Mac first with the kit (a notification shows when there are new mod files). See
+for the Mac first with the kit (with a progress window when there are new mod files). See
 `mods/README.md` (experimental).
 
 Settings: `~/Library/Application Support/RoR2Mac/app-dir` (the app's folder, or `steam`) and
 `~/Library/Application Support/RoR2Mac/kit` (the build kit).
 Logs: `~/Library/Logs/RoR2Mac/steam-tool.log` and `build.log`.
+
+## Installer package
+
+`tools/package-pkg.sh` builds `dist/RoR2Mac-<version>.pkg` (`--sign`, `--notarize` for a Developer ID
+release). It installs the build kit into `/Library/Application Support/RoR2Mac` (owned by the system,
+so nothing running as the player can change what Steam starts) and sets Steam up for the person
+installing (`installer/setup-user.sh`: the compatibility tool, whose `run` only starts the kit's copy,
+and the plugin rows). It refuses Intel Macs and macOS before 15, and warns (but installs) when NotProton isn't there yet. The tool uses
+a developer's own kit (`install.sh --kit`) when there is one, else the installer's.
+`/Library/Application Support/RoR2Mac/uninstall.sh` removes it again. No game, Unity, Audiokinetic or
+Valve files are in the package.

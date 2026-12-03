@@ -1,0 +1,49 @@
+# Once a month, checks whether the third-party tools RoR2Mac pins to exact versions (Python, Mono.Cecil,
+# the shader translator, SDL2, Valve's Steam library, BepInEx, UnityPy) have newer releases
+# (tools/check-pins.py), and keeps one open issue listing them. It only reports: updating a pin is a
+# normal commit, and the next release (release.yml) ships it. Run it by hand from the Actions tab too.
+name: Pinned tools check
+
+on:
+  schedule:
+    - cron: "17 9 1 * *"   # the 1st of every month, 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for newer versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/check-pins.py > outdated.md
+
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Newer versions of pinned tools
+        run: |
+          num="$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')"
+          if [ ! -s outdated.md ]; then
+            echo "Every pinned tool is current."
+            [ -z "$num" ] || gh issue close "$num" --comment "Every pinned tool is current now ($(date -u +%F))."
+            exit 0
+          fi
+          {
+            echo "Checked $(date -u +%F) by the [pinned tools check](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo
+            cat outdated.md
+            echo
+            echo "Update the pin (and its checksum) in the file named, build and play-test, then tag a release."
+          } > body.md
+          if [ -n "$num" ]; then
+            gh issue edit "$num" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi

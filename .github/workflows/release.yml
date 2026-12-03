@@ -1,0 +1,69 @@
+# Builds the RoR2Mac installer on GitHub's own Mac runner and publishes it as a release, so anyone can
+# see that the .pkg comes from this repository's code at the tagged commit: nothing is uploaded by hand.
+#
+# Start it by pushing a version tag (git tag v1.1.0 && git push origin v1.1.0), or run it by hand from
+# the Actions tab (a draft release, for testing). The package contains only this project's files and
+# tools built here (tools/package-kit.sh); no game, Unity, Audiokinetic or Valve files.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write        # create the release
+  id-token: write        # sign the build attestation
+  attestations: write
+
+jobs:
+  package:
+    runs-on: macos-15     # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # (the package version and the kit's VERSION come from the history)
+
+      - name: Tools
+        run: brew install mono cmake
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF#refs/tags/v}"
+          else
+            v="0.0.$(git rev-list --count HEAD)"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build the package
+        env:
+          RoR2_MAC_PKG_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tools/package-pkg.sh
+          cd dist
+          shasum -a 256 RoR2Mac-*.pkg > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # (GitHub's build provenance: `gh attestation verify RoR2Mac-<version>.pkg --repo <owner>/<repo>`
+      # shows which workflow run and commit built the file. Free for public repositories.)
+      - name: Attest
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/RoR2Mac-*.pkg
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          notes="Built by GitHub Actions from commit ${GITHUB_SHA} ([workflow run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})). See the README for how to install. SHA-256: $(cut -d' ' -f1 dist/SHA256SUMS.txt)"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            gh release create "${GITHUB_REF#refs/tags/}" dist/RoR2Mac-*.pkg dist/SHA256SUMS.txt \
+              --title "RoR2Mac ${VERSION}" --notes "$notes"
+          else
+            gh release create "test-${VERSION}" dist/RoR2Mac-*.pkg dist/SHA256SUMS.txt \
+              --draft --target "$GITHUB_SHA" --title "RoR2Mac ${VERSION} (test build)" --notes "$notes"
+          fi

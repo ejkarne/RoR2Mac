@@ -1,0 +1,18 @@
+#!/bin/bash
+# RoR2Mac installer: after the kit is in /Library/Application Support/RoR2Mac, set Steam up for the
+# person installing (the console user): the "Native (RoR2Mac)" compatibility tool in Steam's
+# compatibilitytools.d and the RoR2Mac plugin rows for NotProton. Runs as root; the files it writes in
+# the user's folders belong to that user. Nothing here downloads anything or touches the game.
+set -euo pipefail
+SYS="/Library/Application Support/RoR2Mac"
+LOG="/var/log/ror2mac-install.log"
+exec >>"$LOG" 2>&1
+echo "== $(date '+%Y-%m-%d %H:%M:%S') RoR2Mac postinstall"
+
+USER_NAME="$(stat -f %Su /dev/console)"
+if [ -z "$USER_NAME" ] || [ "$USER_NAME" = root ] || [ "$USER_NAME" = loginwindow ]; then
+    echo "no user logged in at the console: each user runs '$SYS/setup-user.sh' once"
+    exit 0
+fi
+echo "setting up for $USER_NAME"
+sudo -u "$USER_NAME" -H "$SYS/setup-user.sh"

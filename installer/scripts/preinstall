@@ -1,0 +1,5 @@
+#!/bin/bash
+# RoR2Mac installer: an update replaces the whole build kit, so files a new version no longer has
+# don't linger (the installer itself only adds and overwrites).
+set -euo pipefail
+rm -rf "/Library/Application Support/RoR2Mac/kit"

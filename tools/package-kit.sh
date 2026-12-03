@@ -48,7 +48,16 @@ mcs.exe is the Mono C# compiler from the Mono project (https://www.mono-project.
 licensed under the MIT/X11 license. Copied from a Mono installation by tools/package-kit.sh.
 EOF
 CECIL="$LIB/cecil/Mono.Cecil.dll"
-[ -f "$CECIL" ] || { echo "ERROR: $CECIL missing (run tools/build-mac.sh once)"; exit 1; }
+if [ ! -f "$CECIL" ]; then
+    # (Mono.Cecil 0.11.6 from NuGet, MIT, checksum-pinned: the same one tools/build-mac.sh fetches)
+    CTMP="$(mktemp -d)"
+    "$REPO/tools/download.sh" "https://www.nuget.org/api/v2/package/Mono.Cecil/0.11.6" "$CTMP/cecil.nupkg" "Mono.Cecil" >/dev/null
+    echo "d2a23832aaa948ba9a01acc42b5726e34c5f995958f1b30d45c0e7c70b3a72d5  $CTMP/cecil.nupkg" | shasum -a 256 -c - >/dev/null \
+        || { echo "ERROR: Mono.Cecil download checksum mismatch"; exit 1; }
+    mkdir -p "$(dirname "$CECIL")"
+    unzip -q -o -j "$CTMP/cecil.nupkg" "lib/net40/Mono.Cecil.dll" -d "$(dirname "$CECIL")"
+    rm -rf "$CTMP"
+fi
 mcs -out:"$P/ilpatcher/ILPatcher.exe" -r:"$CECIL" "$REPO/src/ILPatcher/ILPatcher.cs" >/dev/null
 cp "$CECIL" "$P/ilpatcher/"
 # (mods/convert-bundles.sh: lists and replaces asset bundles embedded in mod DLLs)
@@ -64,6 +73,21 @@ mkdir -p "$P/progress"
 
 echo "  native libraries"
 "$REPO/native-stubs/build-stubs.sh" "$P/plugins" >/dev/null
+
+echo "  Python packages"
+# (wheels for the kit's own Python 3.13, so the kit's first build needs no package index; without
+# fmod_toolkit, which contains FMOD's proprietary library, and pyfmodex: UnityPy only needs them to
+# export audio, which the build doesn't do)
+KPY="$(RoR2_MAC_CACHE="$HOME/Library/Caches/RoR2Mac" "$REPO/tools/fetch-python.sh")"
+mkdir -p "$P/wheels"
+PIP_CONFIG_FILE=/dev/null "$KPY" -m pip --isolated wheel -q --disable-pip-version-check \
+    --index-url https://pypi.org/simple -r "$REPO/tools/requirements.txt" -w "$P/wheels" >/dev/null
+rm -f "$P/wheels/"fmod_toolkit-*.whl "$P/wheels/"pyfmodex-*.whl
+cat > "$P/wheels/README.txt" <<'EOF'
+Python packages for the build kit's own Python (tools/fetch-python.sh installs them offline):
+UnityPy (MIT) and its dependencies, lz4 (BSD), pefile (MIT), dnfile (MIT), each under its own license
+(see the METADATA in each wheel). Made by tools/package-kit.sh.
+EOF
 
 echo "  Steam shim"
 "$REPO/tools/fetch-steam-api.sh"

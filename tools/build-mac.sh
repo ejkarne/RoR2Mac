@@ -454,6 +454,13 @@ sed -e 's/UnityPlayerExec/RoR2/' \
 # App icon: the game's own icon, extracted from the Windows executable
 "$PYTHON" "$REPO/tools/make-icon.py" "$GAME_SRC/Risk of Rain 2.exe" "$CONTENTS/Resources/AppIcon.icns"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile AppIcon" "$CONTENTS/Info.plist"
+# The game's version: on macOS Unity's Application.version (the game's build ID, which every multiplayer
+# check compares with Windows players') is the bundle's version, so it has to be the Windows game's own
+# (PlayerSettings.bundleVersion, e.g. 1.5.1). Unity's template says 1.0, which kept Mac and Windows
+# players out of each other's lobbies.
+GAME_VERSION="$("$PYTHON" "$REPO/tools/game-version.py" "$DATA_DIR/globalgamemanagers")"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $GAME_VERSION" -c "Set :CFBundleVersion $GAME_VERSION" "$CONTENTS/Info.plist"
+echo "Game version: $GAME_VERSION"
 /usr/libexec/PlistBuddy -c "Add :NSHighResolutionCapable bool true" "$CONTENTS/Info.plist"
 # Let macOS Game Mode prioritise the game (CPU scheduling on performance cores, GPU priority)
 /usr/libexec/PlistBuddy -c "Add :LSSupportsGameMode bool true" "$CONTENTS/Info.plist"

@@ -29,7 +29,6 @@ while [ $# -gt 0 ]; do
     shift
 done
 mkdir -p "$PLUGINS" "$OWN"
-# (earlier names: the prototype's library for NotProton's Wine tools, the options file)
 cp "$HERE/RoR2Mac.conf" "$PLUGINS/RoR2Mac.conf"
 TOOL="$HOME/Library/Application Support/Steam/compatibilitytools.d/notproton-ror2mac"
 mkdir -p "$TOOL"

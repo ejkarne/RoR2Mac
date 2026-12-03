@@ -210,6 +210,9 @@ else
         echo "Downloading Mono.Cecil..."
         TMP="$(mktemp -d)"
         curl -fsSL -o "$TMP/cecil.nupkg" "https://www.nuget.org/api/v2/package/Mono.Cecil/0.11.6"
+        # (checksum-pinned, the same file tools/package-kit.sh puts in the kit)
+        echo "d2a23832aaa948ba9a01acc42b5726e34c5f995958f1b30d45c0e7c70b3a72d5  $TMP/cecil.nupkg" | shasum -a 256 -c - >/dev/null \
+            || { echo "ERROR: Mono.Cecil download checksum mismatch"; exit 1; }
         mkdir -p "$(dirname "$CECIL")"
         unzip -q -o -j "$TMP/cecil.nupkg" "lib/net40/Mono.Cecil.dll" -d "$(dirname "$CECIL")"
         rm -rf "$TMP"
@@ -262,8 +265,8 @@ WWISE_FLAG=()   # (an array: the Wwise folder may have spaces in its path)
 WWISE_WORK="$WORK/wwise"
 if [ -n "$AK_BIN" ]; then
     echo "Wwise: using $AK_BIN"
-    file "$AK_BIN" | grep -q arm64 || { echo "ERROR: $AK_BIN has no arm64 code"; exit 1; }
-    AK_VERSION="$(LC_ALL=C grep -a -o -m1 'wwise_v20[0-9][0-9]\.[0-9]*\.[0-9]*' "$AK_BIN" || true)"
+    [[ "$(file "$AK_BIN")" == *arm64* ]] || { echo "ERROR: $AK_BIN has no arm64 code"; exit 1; }
+    AK_VERSION="$(LC_ALL=C grep -a -o -m1 'wwise_v20[0-9][0-9]\.[0-9]*\.[0-9]*' "$AK_BIN" | sed -n 1p || true)"   # (-o prints every match on that line)
     case "$AK_VERSION" in
         wwise_v2023.1.*) echo "Wwise: engine ${AK_VERSION#wwise_v}" ;;
         *) echo "WARNING: $AK_BIN is '${AK_VERSION:-unknown}', not Wwise 2023.1.x (the game's banks are 2023.1 format)" ;;
@@ -378,7 +381,8 @@ fi
 # current macOS libsteam_api.dylib (Valve's redistributable, as shipped in Steamworks.NET releases).
 progress 93 "Setting up Steam"
 STEAM_DYLIB="${RoR2_STEAM_API:-$LIB/steamworks/libsteam_api.dylib}"
-[ -f "$STEAM_DYLIB" ] || "$REPO/tools/fetch-steam-api.sh"
+# (run every time: it returns at once unless the cached copy is missing or from an older pin)
+[ -n "${RoR2_STEAM_API:-}" ] || "$REPO/tools/fetch-steam-api.sh"
 echo "Building Steamworks 1.42 shim..."
 if [ -n "$PREBUILT" ]; then
     cp "$PREBUILT/steamshim/libsteam_api.dylib" "$PLUGIN_DIR/libsteam_api.dylib"

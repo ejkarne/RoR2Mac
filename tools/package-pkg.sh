@@ -32,9 +32,9 @@ done
 
 ID=com.ror2mac.installer
 VERSION="$(git -C "$REPO" describe --tags --always --dirty 2>/dev/null || echo 0)"
-# (Installer versions must be numeric: the commit count since the first commit)
-# A release build (.github/workflows/release.yml) passes the tag's version (v1.2.0 -> 1.2.0)
-PKG_VERSION="${RoR2_MAC_PKG_VERSION:-1.0.$(git -C "$REPO" rev-list --count HEAD)}"
+# Releases are numbered by their tag: .github/workflows/release.yml passes v1.2.0 as 1.2.0. Any other
+# build is a test build, 0.0.<commits> (installer versions must be numeric), below every release.
+PKG_VERSION="${RoR2_MAC_PKG_VERSION:-0.0.$(git -C "$REPO" rev-list --count HEAD)}"
 OUT="$REPO/dist/RoR2Mac-$PKG_VERSION.pkg"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 ROOT="$WORK/root"; SYS="$ROOT/Library/Application Support/RoR2Mac"

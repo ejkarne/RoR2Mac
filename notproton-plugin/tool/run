@@ -1,10 +1,11 @@
 #!/bin/bash
-# Steam compatibility tool "RoR2Mac (native)": plays the Mac build of Risk of Rain 2 from Steam's own
+# Steam compatibility tool "Native (RoR2Mac)": plays the Mac build of Risk of Rain 2 from Steam's own
 # Risk of Rain 2 entry, started the way Steam starts native Mac games (no Wine at all).
 #
 # Steam runs: run <verb> <Windows game command...>. For run/waitforexitandrun this ignores the Windows
-# command (Steam's install-script step finishes at once) and replaces itself with the Mac app's program, so Steam tracks the game itself (Stop,
-# playtime), with the working folder where the app is and Steam's overlay library, like a native game.
+# command (Steam's install-script step finishes at once) and replaces itself with the Mac app's
+# program, so Steam tracks the game itself (Stop, playtime), with the working folder where the app is
+# and Steam's overlay library, like a native game.
 #
 # The folder is named notproton-... so that NotProton passes the launch options through a shell (as it
 # does for its own tools): the RoR2Mac plugin's rows (RoR2Mac.conf) then arrive as variables:

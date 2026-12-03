@@ -39,7 +39,7 @@ def patch(path):
     old_name = API_NAMES.get(value, f'unknown({value})')
 
     if value == 16:
-        print(f"Already set to Metal (16)")
+        print("Already set to Metal (16)")
         return True
 
     data[api_offset + 4] = 16

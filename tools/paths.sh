@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Shared locations for the build tools (sourced, not run). Set REPO before sourcing.
 #
 # A git checkout keeps downloads in lib/, work files in .work/ and its Python in .venv/, as always.
@@ -6,7 +7,7 @@
 # (lib/, work/ and python/ inside it).
 #
 #   LIB       downloaded parts (Unity player, class libraries, Steam library, Mono.Cecil, Python)
-#   WORK      work files (shader cache, Wwise glue, Steam check helper)
+#   WORK      work files (shader cache, Wwise glue, the IL patcher, mod loader parts)
 #   PREBUILT  the kit's ready-built tools and native libraries, or empty in a checkout
 #   HAVE_CLT  1 when Xcode's command-line tools are installed (git, clang, lipo, strings)
 if [ -d "$REPO/prebuilt" ]; then PREBUILT="$REPO/prebuilt"; else PREBUILT=""; fi

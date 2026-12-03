@@ -28,11 +28,12 @@ Then restart Steam once and open Risk of Rain 2's **Properties**:
 
 1. **Compatibility**: choose **Native (RoR2Mac)**.
 2. **General**: leave the launch options empty (the options below write their own entries there).
-3. **Compatibility** again: the options for the Mac version are listed under the tool: not rebuilding
-   after game updates, not building untested game versions, removing the Windows game files, render scale and upscaler, sharpening, fix hard shadows, fewer soft shadow samples, force shadow
-   resolution, half-resolution ambient occlusion, fewer memory clean-ups, the FPS counter,
-   Apple's Metal performance HUD, and starting without mods. The Steam overlay follows the game's own
-   **General** setting, "Enable the Steam Overlay while in-game", as for any Steam game.
+3. **Compatibility** again: the options for the Mac version are listed under the tool: the FPS
+   counter, Apple's Metal performance HUD, render scale, upscaler and sharpening, fix hard shadows,
+   force shadow resolution, fewer soft shadow samples, half-resolution ambient occlusion, fewer memory
+   clean-ups, starting without mods, not rebuilding after updates, not building untested game versions
+   and removing the Windows game files (the main README describes each). The Steam overlay follows
+   the game's own **General** setting, "Enable the Steam Overlay while in-game", as for any Steam game.
 
 ## How it works
 
@@ -58,9 +59,9 @@ start while it's missing, an alert offers Audiokinetic's site and "Choose Fileâ€
 (Wwise Launcher, Unity tab, offline integration files for Mac, 2023.1). Only the file you pick is read;
 the tool never searches your folders. NotProton's plugin rows are only switches, choices and sliders
 (no file picker), so this is an alert rather than a row.
-A progress window (game icon, step, progress bar, time remaining, a stop button) shows while it works, the same
-for preparing new mods; if a build fails, an alert says so (with Show Log) and the previous Mac app
-starts. The window and alerts come from a small helper in the kit (`prebuilt/progress`,
+A progress window (game icon, step, progress bar, time remaining, a stop button) shows while it works,
+the same for preparing new mods; if a build fails, an alert says so (with Show Log) and the previous Mac
+app starts. The window and alerts come from a small helper in the kit (`prebuilt/progress`,
 `native-stubs/progress/progress.m`), named after the game, so nothing appears as from Script Editor.
 
 Mods: when the game folder has BepInEx as a Windows install has it (`winhttp.dll`,
@@ -78,7 +79,9 @@ Logs: `~/Library/Logs/RoR2Mac/steam-tool.log` and `build.log`.
 release). It installs the build kit into `/Library/Application Support/RoR2Mac` (owned by the system,
 so nothing running as the player can change what Steam starts) and sets Steam up for the person
 installing (`installer/setup-user.sh`: the compatibility tool, whose `run` only starts the kit's copy,
-and the plugin rows). It refuses Intel Macs and macOS before 15, and warns (but installs) when NotProton isn't there yet. The tool uses
-a developer's own kit (`install.sh --kit`) when there is one, else the installer's.
+and the plugin rows). It refuses Intel Macs and macOS before 15, and warns (but installs) when NotProton
+isn't there yet. The tool uses a developer's own kit (`install.sh --kit`) when there is one, else the
+installer's. `.github/workflows/release.yml` builds the package on GitHub's Mac runner for every
+version tag and publishes it as a release, with its SHA-256.
 `/Library/Application Support/RoR2Mac/uninstall.sh` removes it again. No game, Unity, Audiokinetic or
 Valve files are in the package.

@@ -16,14 +16,13 @@
 //    as a cookie.
 // Scans run 2, 8 and 20 s after each scene load and every 10 s (the 10 s ones can only resume), spread
 // over frames (2 ms of work per frame at most; a scan is 2-8 ms of work in all). Measured at 1440p on
-// an M2 with shadows + Sobel + SMAA: +2 to +5% fps depending on the stage, with the same image. RoR2_MAC_CRT_CULLING=0 (or the file
-// /tmp/ror2-crt-culling-off) turns it off.
+// an M2 with shadows + Sobel + SMAA: +2 to +5% fps depending on the stage, with the same image.
+// RoR2_MAC_CRT_CULLING=0 (or the file /tmp/ror2-crt-culling-off) turns it off.
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class MacCrtCulling : MonoBehaviour
 {

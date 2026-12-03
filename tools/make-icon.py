@@ -3,7 +3,6 @@
 
 usage: make-icon.py <game.exe> <out.icns>
 """
-import io
 import os
 import struct
 import subprocess

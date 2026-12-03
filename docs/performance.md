@@ -2,8 +2,8 @@
 
 What the Mac version does to run faster than a plain port, what each change gained, the opt-in options,
 and what was tried and ruled out. Measured November 2026 on an M2 MacBook Air (8-core GPU, 16 GB) at
-2560x1440, with `tools/bench.sh` on a diagnostic build. README's "Game optimization" section has the
-player-facing numbers for an M1.
+2560x1440, with `tools/bench.sh` on a diagnostic build. The README's "Performance" section has the
+player-facing comparison.
 
 ## How to measure
 

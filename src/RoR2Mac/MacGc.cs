@@ -5,7 +5,7 @@
 // allocates enough to collect 14-15 times a minute, and every collection makes its frame ~6 ms longer.
 // A divisor of 1 lets the heap fill once before collecting: measured in a late-game scene (40 min run
 // timer, 150 items, ~40 enemies) on an M2: 4-5 collections a minute, 1% lows 47-55 -> 60-63 fps,
-// worst frame 49 -> 24 ms, about 100 MB more memory. Nothing in the game changes; the collector just
+// worst frame 49 -> 24 ms. Nothing in the game changes; the collector just
 // runs less often.
 //
 // Opt-in, because the game then uses ~120-150 MB more memory: launch option -fewergc (divisor 1), or
@@ -31,7 +31,11 @@ public static class MacGc
             if (Environment.GetEnvironmentVariable("GC_FREE_SPACE_DIVISOR") != null) return;
             int want = MacSettings.LaunchFlag("fewergc") ? 1 : 0;
             var env = Environment.GetEnvironmentVariable("RoR2_MAC_GC_DIVISOR");
-            if (env != null && !int.TryParse(env, out want)) want = 1;
+            if (env != null && !int.TryParse(env, out want))
+            {
+                Debug.Log("[RoR2Mac] ignored RoR2_MAC_GC_DIVISOR=" + env + " (expected a whole number)");
+                want = MacSettings.LaunchFlag("fewergc") ? 1 : 0;
+            }
             if (want <= 0) return;
             ulong before = GC_get_free_space_divisor().ToUInt64();
             GC_set_free_space_divisor(new UIntPtr((ulong)want));

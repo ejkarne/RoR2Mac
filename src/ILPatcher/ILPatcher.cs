@@ -70,7 +70,6 @@ static class ILPatcher
         }
     }
 
-    // Replace a bool-returning method's body with "return value;".
     // ---- Untested game versions (tools/build-mac.sh --allow-untested, RoR2_MAC_ALLOW_UNTESTED=1) ----
     // Speed-ups are optional: each has an off switch (env). Normally a patch that doesn't match the game
     // stops the build; in tolerant mode it is recorded instead, Run returns 4 with the list, and
@@ -95,6 +94,7 @@ static class ILPatcher
         }
     }
 
+    // Replace a bool-returning method's body with "return value;".
     static void ReturnConstant(ModuleDefinition module, string type, string method, bool value)
     {
         var targets = FindType(module, type).Methods.Where(m => m.Name == method && m.HasBody).ToList();
@@ -580,9 +580,9 @@ static class ILPatcher
 
     // Facepunch.Steamworks polls Steam for P2P packets 60 times a second per channel, each call a round
     // trip to the Steam client (~2% of the main thread), even when no P2P session can exist.
-    // src/RoR2Mac/MacSteamP2P.cs: every path to a session (a peer's request, our accept, send or read)
-    // (or socket creation) first calls MacSteamP2P.Active(); Networking.Update returns early while MacSteamP2P.ShouldPoll() is
-    // false (it still polls once a second until then).
+    // src/RoR2Mac/MacSteamP2P.cs: every path to a session (a peer's request, our accept, send, read or
+    // socket creation) first calls MacSteamP2P.Active(); Networking.Update returns early while
+    // MacSteamP2P.ShouldPoll() is false (it still polls once a second until then).
     static bool SteamP2PIdle { get { return Environment.GetEnvironmentVariable("RoR2_MAC_STEAM_P2P_IDLE") != "0"; } }
     // Long install paths (Steam's own game folder): every path Addressables loads passes through
     // ResourceManager.TransformInternalId; its result goes through MacPaths.Transform, which loads
@@ -883,7 +883,7 @@ static class ILPatcher
 
     static int Run(string[] args)
     {
-        if (args.Length < 1) { Console.Error.WriteLine("usage: ILPatcher <Managed dir> [--diag]"); return 2; }
+        if (args.Length < 1) { Console.Error.WriteLine("usage: ILPatcher <Managed dir> [--diag] [--pp-only] [--wwise-mac <file> --wwise-exports <file> --wwise-unmatched <file>]"); return 2; }
         string managed = args[0];
         bool diag = args.Contains("--diag");
         Func<string, string> opt = name => { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; };
@@ -1071,7 +1071,8 @@ static class ILPatcher
 
         // Memory: keep at most two decompressed shader chunks per shader (Unity otherwise keeps every
         // chunk it has touched; translated Metal shaders carry MSL source, ~2x the D3D bytecode).
-        int chunkLimit = int.Parse(Environment.GetEnvironmentVariable("RoR2_MAC_SHADER_CHUNKS") ?? "0");
+        int chunkLimit;
+        if (!int.TryParse(Environment.GetEnvironmentVariable("RoR2_MAC_SHADER_CHUNKS") ?? "0", out chunkLimit)) chunkLimit = 0;
         if (chunkLimit > 0)
         {
             var awake2 = FindMethod(FindType(module, "RoR2.RoR2Application"), "Awake");
@@ -1083,7 +1084,7 @@ static class ILPatcher
             Console.WriteLine("RoR2Application.Awake sets Shader.maximumChunksOverride = " + chunkLimit);
         }
 
-        // Settings: keep hardware-specific graphics settings Mac-local (see src/RoR2Mac/MacSettings.cs).
+        // Settings and the Mac code's start-up (src/RoR2Mac/MacSettings.cs, MacFps.cs)
         {
             var macAsm = AssemblyDefinition.ReadAssembly(Path.Combine(managed, "RoR2Mac.dll"), rp);
             // Optional FPS counter (F10 / -fps), attached to the RoR2Application object at startup
@@ -1104,19 +1105,19 @@ static class ILPatcher
             var sil = save.Body.GetILProcessor();
             sil.InsertBefore(save.Body.Instructions[0], sil.Create(OpCodes.Call, module.ImportReference(FindMethod(mac, "BeforeSave"))));
             HookReturns(save, module.ImportReference(FindMethod(mac, "AfterSave")), false);
-            Console.WriteLine("Console config load/save hooked for Mac-local graphics settings");
+            Console.WriteLine("Console config load/save hooked (launch-option render scale not saved; RoR2_MAC_LOCAL_GRAPHICS)");
             // Render scale: the scaler's final stretch to the screen goes through MacUpscale (MetalFX,
             // falling back to the same Graphics.Blit)
             if (RenderScale) Optional("RoR2_MAC_RENDER_SCALE", "render scale (upscale through MacUpscale)", () =>
             {
-            var onRender = FindMethod(FindType(module, "RoR2.CameraResolutionScaler"), "OnRenderImage");
-            var blits = onRender.Body.Instructions.Where(i => i.OpCode == OpCodes.Call && ((MethodReference)i.Operand).Name == "Blit"
-                && ((MethodReference)i.Operand).DeclaringType.Name == "Graphics").ToList();
-            if (blits.Count != 2) throw new PatchError("RoR2.CameraResolutionScaler.OnRenderImage: expected 2 Graphics.Blit calls, found " + blits.Count);
-            var oil = onRender.Body.GetILProcessor();
-            oil.InsertBefore(blits[1], oil.Create(OpCodes.Ldarg_2));    // + OnRenderImage's destination
-            blits[1].Operand = module.ImportReference(FindMethod(FindType(macAsm.MainModule, "MacUpscale"), "Blit"));
-            Console.WriteLine("RoR2.CameraResolutionScaler.OnRenderImage upscales through MacUpscale (MetalFX)");
+                var onRender = FindMethod(FindType(module, "RoR2.CameraResolutionScaler"), "OnRenderImage");
+                var blits = onRender.Body.Instructions.Where(i => i.OpCode == OpCodes.Call && ((MethodReference)i.Operand).Name == "Blit"
+                    && ((MethodReference)i.Operand).DeclaringType.Name == "Graphics").ToList();
+                if (blits.Count != 2) throw new PatchError("RoR2.CameraResolutionScaler.OnRenderImage: expected 2 Graphics.Blit calls, found " + blits.Count);
+                var oil = onRender.Body.GetILProcessor();
+                oil.InsertBefore(blits[1], oil.Create(OpCodes.Ldarg_2));    // + OnRenderImage's destination
+                blits[1].Operand = module.ImportReference(FindMethod(FindType(macAsm.MainModule, "MacUpscale"), "Blit"));
+                Console.WriteLine("RoR2.CameraResolutionScaler.OnRenderImage upscales through MacUpscale (MetalFX)");
             });
             if (OutlineInPlace) Optional("RoR2_MAC_OUTLINE_INPLACE", "outline composited in place", () =>
             {

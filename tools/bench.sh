@@ -172,7 +172,7 @@ for r in $(seq 1 "$REPEAT"); do
         timeout $((TSECS + 120)) xcrun xctrace record --template "$TEMPLATE" ${EXTRA_INSTR[@]+"${EXTRA_INSTR[@]}"} --attach "$PID" --time-limit "${TSECS}s" \
             --output "$RUN/$TRACE-$FIRST.trace" > "$RUN/xctrace.log" 2>&1 || echo "   xctrace failed (see $RUN/xctrace.log)"
         find "$KT" -maxdepth 1 -name 'instruments*.ktrace' 2>/dev/null | while read -r f; do
-            printf '%s\n' "$KT_BEFORE" | grep -qxF "$f" || rm -f "$f"
+            grep -qxF "$f" <<< "$KT_BEFORE" || rm -f "$f"
         done
         # Unity's player is stripped; its symbols ship in the Mac Build Support installer (UnityPlayer.dSYM,
         # kept in lib/unity/symbols by tools/extract-unity-player.sh). Symbolicate after the game quits.

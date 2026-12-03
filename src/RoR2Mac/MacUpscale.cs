@@ -25,8 +25,9 @@
 //
 // Which upscaler: launch option -upscaler <temporal|spatial|fsr|bilinear> (or the RoR2_MAC_UPSCALER
 // environment variable), only used while the render scale is below 1:
-//  - temporal: MetalFX temporal scaler ("MetalFX Quality" on the Compatibility tab). The scene camera's projection is moved by a different
-//    sub-pixel offset every frame (as PPv2's TAA does), Unity renders motion vectors, and
+//  - temporal: MetalFX temporal scaler ("MetalFX Quality" on the Compatibility tab). The scene camera's
+//    projection is moved by a different sub-pixel offset every frame (as PPv2's TAA does), Unity renders
+//    motion vectors, and
 //    MTLFXTemporalScaler combines the frames into a full-size image using the scene's depth and motion.
 //    It anti-aliases on its own, and the game's SMAA/FXAA would erase the sub-pixel detail it combines,
 //    so the scene camera's PPv2 anti-aliasing is off while it runs (TemporalAntialiasingOff). With
@@ -94,9 +95,7 @@ public class MacUpscale : MonoBehaviour
     static RenderTexture output;
     static Texture lastSrc;
     static IntPtr lastSrcPtr, outputPtr;
-    // /tmp/ror2-upscale-debug containing "black" shows black instead of the MetalFX output, "src" a
-    // plain bilinear stretch: to check the display path in diagnostic runs
-    static int frames;
+    static int frames;                   // MetalFX spatial frames issued, until the plugin's first result
 
     static Type scalerType;
     static FieldInfo scaleField;

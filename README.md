@@ -207,13 +207,15 @@ RoR2Mac's caches and logs. Then pick another compatibility tool for Risk of Rain
 It leaves the Mac version of the game in Steam's game folder (with your settings and run reports in it)
 and the sound engine in `~/Library/Application Support/RoR2Mac`: delete those yourself if you want them
 gone. Steam's Windows copy of the game isn't touched.
+
 ## Legal
 
 - This project and its installer contain only build scripts, converters, small stand-in libraries and
   patch code: no files from Risk of Rain 2, Unity, Audiokinetic or Valve. You need your own copy of the
   game on Steam.
-- Unity's Mac player, Valve's Steam library and Python are downloaded from their makers on the first
-  build; the sound engine comes from Audiokinetic. Their own licenses apply.
+- Unity's Mac player, Valve's Steam library, SDL2, BepInEx's Doorstop and a standalone Python are
+  downloaded from their official releases on the first build; the sound engine comes from
+  Audiokinetic. Their own licenses apply.
 - RoR2Mac's code is under the MIT license (see `LICENSE`). It grew out of
   [ror2-silicon-macos](https://github.com/wisnuub/ror2-silicon-macos) by wisnuub.
 

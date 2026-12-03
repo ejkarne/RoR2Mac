@@ -69,7 +69,7 @@ def frames_stats(path):
         "unfocused_frames": sum(1 for r in rows if r["focused"] == "0"),
     }
     # 5-second windows: the time series behind the averages (warm-up effects, thermal drift)
-    windows, w, acc, cnt = [], 0, 0.0, 0
+    windows, acc, cnt = [], 0.0, 0
     for x in dt:
         acc += x; cnt += 1
         if acc >= 5000:

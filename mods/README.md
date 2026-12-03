@@ -1,9 +1,10 @@
 # Mods on the Mac version (experimental)
 
 Risk of Rain 2 mods are BepInEx plugins (Thunderstore, r2modman). The Mac version runs them from the
-same mod folder as Windows: copy `BepInEx/`, `winhttp.dll` and `doorstop_config.ini` from a Windows
-Risk of Rain 2 folder into Steam's Mac game folder (next to `Risk of Rain 2.app`) and press Play with the
-RoR2Mac tool. Experimental, tested with the game's 1.5.1 update; without those files nothing changes.
+same mod folder layout as Windows: RoR2's BepInExPack (`BepInEx/`, `winhttp.dll`,
+`doorstop_config.ini`) and the mods in `BepInEx/plugins`, in Steam's game folder (next to
+`Risk of Rain 2.app`), then Play with the RoR2Mac tool. Experimental, tested with the game's 1.5.1
+update; without those files nothing changes.
 
 ## What works
 
@@ -25,8 +26,8 @@ release, pinned; downloaded by the build into the app's `Contents/PlugIns`), ins
 (`notproton-plugin/tool/run`) does that when the game folder has `winhttp.dll`, reading
 `doorstop_config.ini` (`enabled`, target) and mod managers' `--doorstop-enable[d]` /
 `--doorstop-target[-assembly]` launch options as Windows' Doorstop does, so an r2modman profile folder
-should work too (untested). **Start without mods** on the Compatibility tab turns it off. Before starting, the tool runs
-`convert-bundles.sh` from the build kit (below).
+should work too (untested). **Start without mods** on the Compatibility tab turns it off. Before
+starting, the tool runs `convert-bundles.sh` from the build kit (below).
 
 Three things the Mac needs on top, all in `loader/`:
 
@@ -141,10 +142,10 @@ Modded games mark themselves as modded (RoR2BepInExPack sets `RoR2Application.is
 
 ## Trying it
 
-Copy a Windows mod setup (`BepInEx/`, `winhttp.dll`, `doorstop_config.ini`) into Steam's Risk of Rain 2
-folder and press Play (RoR2Mac tool, with its build kit installed by `notproton-plugin/install.sh --kit`).
-Without a Windows PC, `tools/tsinstall.py` installs Thunderstore packages with their dependencies the way
-r2modman lays them out:
+Put a mod setup (`BepInEx/`, `winhttp.dll`, `doorstop_config.ini`) into Steam's Risk of Rain 2 folder
+and press Play (RoR2Mac tool, with a build kit from the installer or `notproton-plugin/install.sh --kit`).
+`tools/tsinstall.py` installs Thunderstore packages with their dependencies the way r2modman lays them
+out:
 
 ```bash
 mods/tools/tsinstall.py "$HOME/Library/Application Support/Steam/steamapps/common/Risk of Rain 2/BepInEx" bbepis-BepInExPack RiskofThunder-RoR2BepInExPack

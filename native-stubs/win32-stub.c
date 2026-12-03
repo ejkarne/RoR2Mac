@@ -57,7 +57,7 @@ ZERO(SetCursorPos) ZERO(SetParent) ZERO(SetWindowLong) ZERO(SetWindowLongPtr) ZE
 ZERO(SetWindowLongW) ZERO(SetWindowsHookEx) ZERO(ShowWindow) ZERO(SwapMouseButton) ZERO(SystemParametersInfo)
 ZERO(TranslateMessage) ZERO(UnhookWindowsHookEx) ZERO(UnregisterClassW) ZERO(UnregisterDeviceNotification)
 
-/* xinput: no controller via XInput (Rewired/Unity use GameController on macOS). */
+/* xinput: no controller via XInput (on macOS, Rewired reads controllers through SDL2). */
 EXPORT uint32_t XInputGetState(void) { return 1167; /* ERROR_DEVICE_NOT_CONNECTED */ }
 EXPORT uint32_t XInputSetState(void) { return 1167; }
 EXPORT uint32_t XInputGetCapabilities(void) { return 1167; }

@@ -6,11 +6,11 @@
 // (QualitySettings.shadows = HardOnly) the full soft filter still runs, with the same image and cost as
 // Soft. On Windows this is very likely the same (shared engine code; not verified there).
 //
-// While the setting is Hard, this collapses NGSS's filter right before every camera renders (after all
-// filter size 0 and the fewest samples (the shader clamps them to 4), so every tap lands on the same
-// spot and each pixel gets one hardware-filtered shadow test, i.e. a hard shadow edge; with the
-// converter's sample-count floor the loops also shrink to one sample each. NGSS's own values are remembered while the setting is not Hard and put back when
-// it changes away from Hard.
+// While the setting is Hard, this collapses NGSS's filter right before every camera renders: softness and
+// filter size 0 and the fewest samples, so every tap lands on the same spot and each pixel gets one
+// hardware-filtered shadow test, i.e. a hard shadow edge. (The shader clamps sample counts to at least
+// 4; the shader converter's sample-count floor lets them go down to one.) NGSS's own values are
+// remembered while the setting is not Hard and put back when it changes away from Hard.
 //
 // Opt-in, because it changes the look compared with Windows: launch option -truehardshadows (or
 // RoR2_MAC_TRUE_HARD_SHADOWS=1).

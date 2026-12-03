@@ -9,13 +9,17 @@
 # The folder is named notproton-... so that NotProton passes the launch options through a shell (as it
 # does for its own tools): the RoR2Mac plugin's rows (RoR2Mac.conf) then arrive as variables:
 #   ROR2MAC_OPT_<NAME>=1|<value>   -<name> [<value>] for the Mac app
-#   ROR2MAC_NO_UPDATE=1            don't rebuild with the build kit when Steam's game build changed
+#   ROR2MAC_NO_UPDATE=1            don't rebuild with the build kit when Steam's game build or the
+#                                  build kit (a RoR2Mac update) changed
 #                                  (the first build, without a Mac app, always runs)
-#   ROR2MAC_UNTESTED=1             builds with --allow-untested
+#   ROR2MAC_NO_UNTESTED=1          builds only game versions RoR2Mac was tested with (otherwise
+#                                  --allow-untested: speed-ups that no longer fit are left out)
+#   ROR2MAC_REMOVE_WINDOWS_DATA=1  deletes Steam's Windows game data once the Mac app works (Steam
+#                                  downloads it again before a rebuild)
 #   MTL_HUD_ENABLED=1               Apple's Metal performance HUD (macOS's own variable)
 #   ROR2MAC_NO_MODS=1              start without the BepInEx mods in the game folder
 # App location: ~/Library/Application Support/RoR2Mac/app-dir (a folder, or "steam" for Steam's game
-# folder); default: Steam's game folder if the app is there, else /Applications.
+# folder); default: Steam's game folder.
 # Log: ~/Library/Logs/RoR2Mac/steam-tool.log
 verb="${1:-}"
 shift || true
@@ -36,11 +40,14 @@ GAME="${STEAM_COMPAT_INSTALL_PATH:-}"
 SETTING="$(head -n 1 "$OWN/app-dir" 2>/dev/null || true)"
 if [ "$SETTING" = steam ] && [ -n "$GAME" ]; then APP_DIR="$GAME"
 elif [ -n "$SETTING" ]; then APP_DIR="$SETTING"
-elif [ -n "$GAME" ] && [ -x "$GAME/Risk of Rain 2.app/Contents/MacOS/RoR2" ]; then APP_DIR="$GAME"
+elif [ -n "$GAME" ]; then APP_DIR="$GAME"
 else APP_DIR=/Applications
 fi
 APP="$APP_DIR/Risk of Rain 2.app"
+# The build kit: the installer's (root-owned, /Library), or a developer's own (notproton-plugin/install.sh
+# --kit), which wins when there is one
 KIT="$OWN/kit"
+[ -x "$KIT/ror2mac-build" ] || KIT="/Library/Application Support/RoR2Mac/kit"
 
 # What the player sees while the tool works, from the build kit's helper (native-stubs/progress): a
 # progress window for long work, native alerts for problems. Without the kit, notifications.
@@ -96,7 +103,8 @@ done
 say "launch ($verb); Mac app: $APP"
 
 # Building the Mac version with the build kit: the first time (no Mac app yet), after Steam updated the
-# game (unless "Don't rebuild after game updates"), and once Audiokinetic's sound engine is installed for
+# game or RoR2Mac was updated (a kit whose VERSION differs from the source_commit the app was built
+# from; neither with "Don't rebuild after updates"), and once Audiokinetic's sound engine is installed for
 # an app built without it. Build and install run as one job under the progress window (10: built but not
 # installed).
 #
@@ -136,7 +144,7 @@ import_sound_engine() {   # <archive>, in the build job (unpacking takes a momen
 }
 update_job() {
     [ -n "$SOUND_FILE" ] && import_sound_engine "$SOUND_FILE"
-    local flags=(); on ROR2MAC_UNTESTED && flags+=(--allow-untested)
+    local flags=(); on ROR2MAC_NO_UNTESTED || flags+=(--allow-untested)
     "$KIT/ror2mac-build" ${flags[@]+"${flags[@]}"} --game "$GAME" --out "$OUT" || return $?
     echo "[progress] 100% Installing"
     ROR2_BUILT_APP="$OUT" ROR2_INSTALL_DIR="$APP_DIR" "$KIT/tools/install-mac.sh" || return 10
@@ -146,14 +154,18 @@ if [ -x "$KIT/ror2mac-build" ] && [ -n "$GAME" ]; then
     STEAM_BUILD="$(awk -F'"' '/"buildid"/ { print $4; exit }' "$GAME/../../appmanifest_632360.acf" 2>/dev/null || true)"
     APP_BUILD="$(sed -n 's/^steam_build_id=//p' "$APP/Contents/Resources/ror2mac-build.txt" 2>/dev/null || true)"
     APP_SOUND="$(sed -n 's/^wwise=//p' "$APP/Contents/Resources/ror2mac-build.txt" 2>/dev/null || true)"
+    APP_SOURCE="$(sed -n 's/^source_commit=//p' "$APP/Contents/Resources/ror2mac-build.txt" 2>/dev/null || true)"
+    KIT_VERSION="$(head -n 1 "$KIT/VERSION" 2>/dev/null || true)"
     if [ ! -x "$APP/Contents/MacOS/RoR2" ]; then
         BUILD_WHY="no Mac app yet"; HEAD="Setting up Risk of Rain 2"
     elif ! on ROR2MAC_NO_UPDATE && [ -n "$STEAM_BUILD" ] && [ "$STEAM_BUILD" != "$APP_BUILD" ]; then
         BUILD_WHY="Steam build $STEAM_BUILD, app built from ${APP_BUILD:-?}"; HEAD="Updating Risk of Rain 2"
+    elif ! on ROR2MAC_NO_UPDATE && [ -n "$KIT_VERSION" ] && [ "$KIT_VERSION" != "$APP_SOURCE" ]; then
+        BUILD_WHY="RoR2Mac $KIT_VERSION, app built with ${APP_SOURCE:-?}"; HEAD="Updating Risk of Rain 2"
     elif [ "$APP_SOUND" = none ] && have_sound_engine; then
         BUILD_WHY="the sound engine is installed now"; HEAD="Adding sound to Risk of Rain 2"
     else
-        say "app is up to date (Steam build ${STEAM_BUILD:-?})"
+        say "app is up to date (Steam build ${STEAM_BUILD:-?}, RoR2Mac ${KIT_VERSION:-?})"
     fi
     # (asked at every start while there is no sound engine)
     if ! have_sound_engine && { [ -n "$BUILD_WHY" ] || [ "$APP_SOUND" = none ]; }; then
@@ -163,6 +175,18 @@ if [ -x "$KIT/ror2mac-build" ] && [ -n "$GAME" ]; then
     fi
 else
     say "no build: no build kit in $KIT or no game folder from Steam"
+fi
+# "Remove Windows game files" (ROR2MAC_REMOVE_WINDOWS_DATA): Steam's Windows copy of the game data
+# (about 4 GB) is deleted once a working Mac app is in place (below). The Mac app doesn't need it, but a
+# rebuild does: then Steam downloads it again with its own Verify (steam://validate), started once this
+# tool has exited, since Steam won't verify a game it counts as running. The player presses Play again
+# when the download is done.
+WIN_DATA="${GAME:+$GAME/Risk of Rain 2_Data}"
+if [ -n "$BUILD_WHY" ] && [ -n "$WIN_DATA" ] && [ ! -d "$WIN_DATA" ]; then
+    say "building needs the Windows game files ($BUILD_WHY), which were removed: asking Steam to download them"
+    alert "Steam needs to download the game files" "To build the Mac version, Steam downloads Risk of Rain 2's Windows files again (about 4 GB). Press Play again when the download is done." "" "OK"
+    nohup /bin/sh -c 'sleep 5; open "steam://validate/632360"' >/dev/null 2>&1 &
+    exit 0
 fi
 if [ -n "$BUILD_WHY" ]; then
     say "building: $BUILD_WHY"
@@ -190,8 +214,19 @@ fi
 EXE="$APP/Contents/MacOS/RoR2"
 if [ ! -x "$EXE" ]; then
     say "no Mac app at $APP"
-    alert "Risk of Rain 2 isn't set up" "The RoR2Mac build kit isn't installed, so the Mac version can't be built. Reinstall RoR2Mac."
+    # (a build that just failed or was cancelled has said so already)
+    if [ -z "$BUILD_WHY" ]; then
+        if [ -x "$KIT/ror2mac-build" ]; then
+            alert "Risk of Rain 2 isn't set up" "The Mac version couldn't be built: Steam didn't say where the game is installed. Press Play again from your Steam library."
+        else
+            alert "Risk of Rain 2 isn't set up" "The RoR2Mac build kit isn't installed, so the Mac version can't be built. Reinstall RoR2Mac."
+        fi
+    fi
     exit 1
+fi
+
+if on ROR2MAC_REMOVE_WINDOWS_DATA && [ -n "$WIN_DATA" ] && [ -d "$WIN_DATA" ]; then
+    rm -rf "$WIN_DATA" && say "removed Steam's Windows game files ($WIN_DATA, row Remove Windows game files)"
 fi
 
 # Launch options from the plugin's rows

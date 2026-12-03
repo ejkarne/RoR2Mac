@@ -1085,6 +1085,16 @@ class Converter:
         """Phase 1: work out every subprogram's translation job. Returns a plan or None."""
         if D3D11 not in t["platforms"]:
             return None
+        # Mod bundles may come from another Unity version (e.g. 2019.4, before the game moved to 2021.3),
+        # whose shader data is laid out differently. Such a shader with no passes is an empty placeholder
+        # (mods swap in the game's own shader at run time): nothing to translate. Any other is left as it was.
+        passes = [p for ss in t["m_ParsedForm"]["m_SubShaders"] for p in ss["m_Passes"]]
+        if "stageCounts" not in t or any("m_PlayerSubPrograms" not in p[st] for p in passes
+                                         for st in ("progVertex", "progFragment") if p.get(st)):
+            if passes:
+                self.fail(t["m_ParsedForm"]["m_Name"], "shader",
+                          "left as it was: made with another Unity version (this converter reads Unity 2021.3 shaders)")
+            return None
         if KEEP_D3D11:
             if METAL in t["platforms"]:
                 return None   # (already has Metal programs, e.g. converted before)

@@ -88,10 +88,12 @@ Your settings and run reports are kept when the Mac version is rebuilt.
 
 ## Options
 
-RoR2Mac's options are found on Risk of Rain 2's **Compatibility** tab within Steam. They apply the next
-time you press Play and don't change your saved game settings.
+RoR2Mac's options are found on Risk of Rain 2's **Compatibility** tab within Steam, under the
+**RoR2Mac** heading. They apply the next time you press Play and don't change your saved game settings.
 
 <img src="docs/images/steam-compatibility.png" width="550" alt="Risk of Rain 2's Compatibility tab in Steam, with Native (RoR2Mac) selected and RoR2Mac's options below">
+
+**Display**
 
 | Option | What it does |
 |---|---|
@@ -100,12 +102,32 @@ time you press Play and don't change your saved game settings.
 | **Render scale** | Renders the 3D world at a lower resolution and scales it up to fill the screen, for more FPS. The menus and HUD stay sharp. 0.75 means 75% of the width and height |
 | **Upscaler** | How the picture is scaled up when the render scale is below 1 (see below) |
 | **Sharpening**, **Sharpening strength** | Adds a sharpening step after AMD FSR 1 or MetalFX Quality. Strength 0 is the sharpest, 2 the softest (default 0.2) |
+
+**Shadows**
+
+| Option | What it does |
+|---|---|
 | **Fix hard shadows** | The game's Hard shadow setting doesn't work in any version of the game: it still draws soft shadows. With this on, Hard shadows really are hard, and about 3-5% faster |
 | **Force shadow resolution** | The game leaves the size of its shadows to Unity, which works it out from your screen size and caps it, so on large screens Medium and High look the same. This gives each setting its own size: Low 1024, Medium 2048, High 4096 |
 | **Fewer soft shadow samples** | With Soft shadows, uses 2 samples for each shadow edge instead of the game's 4 and 8: about 3-6% more FPS, with slightly grainier shadow edges |
+
+**Performance**
+
+| Option | What it does |
+|---|---|
 | **Half-resolution ambient occlusion** | Draws ambient occlusion (the soft shading where objects meet) at half resolution: about 7% more FPS, with very slightly softer shading |
 | **Fewer memory clean-ups** | The game pauses briefly to clean up memory, more often the longer a run goes. This makes those pauses about three times rarer, for about 150 MB more memory. Best with 16 GB or more |
+
+**Mods**
+
+| Option | What it does |
+|---|---|
 | **Start without mods** | Starts the game without the mods in its folder, without removing them |
+
+**Updates**
+
+| Option | What it does |
+|---|---|
 | **Don't rebuild after updates** | Keeps the Mac version you have when the game or RoR2Mac updates. Mac and Windows players need the same game version to play together |
 | **Don't build untested game versions** | Waits for a RoR2Mac update instead of building a game version RoR2Mac hasn't been tested with yet |
 | **Remove Windows game files** | Deletes Steam's Windows copy of the game data (about 4 GB) once the Mac version works. When a rebuild needs those files, RoR2Mac has Steam download them again first: press Play again when the download is done. To go back to a Windows compatibility tool, use Steam's **Verify integrity of game files** |
